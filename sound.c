@@ -179,6 +179,8 @@ void sound_pause(int paused)
 void sound_open(void)
 {
   SDL_AudioSpec spec = {SDL_AUDIO_S16, 1, SAMPLE_RATE};
+  /* About 5 ms at a 48 kHz output rate. Honor a backend or user override. */
+  SDL_SetHintWithPriority(SDL_HINT_AUDIO_DEVICE_SAMPLE_FRAMES, "256", SDL_HINT_DEFAULT);
   if (SDL_InitSubSystem(SDL_INIT_AUDIO))
     device = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK,
         &spec, feed_audio, NULL);
@@ -218,7 +220,7 @@ void sound_open(void)
     spec.freq = SAMPLE_RATE;
     spec.format = AUDIO_S16SYS;
     spec.channels = 1;
-    spec.samples = 256;
+    spec.samples = 128; /* About 5 ms at our 24 kHz mixing rate. */
     device = SDL_OpenAudioDevice(NULL, 0, &spec, NULL, 0);
     if (device)
       SDL_PauseAudioDevice(device, 0);
