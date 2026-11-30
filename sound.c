@@ -29,6 +29,7 @@ struct playback {
 static struct playback music, fanfare, apple_fall, apple_impact;
 static const struct tune *encore;
 static struct playback letter, drones, gem, effect, cherry;
+static unsigned cherry_delay_samples;
 
 static void begin_tune(struct playback *player, const struct tune *tune)
 {
@@ -89,8 +90,12 @@ static void mix_audio(void *unused, Uint8 *stream, int bytes)
           encore = NULL;
         }
       }
+      if (cherry_delay_samples)
+        --cherry_delay_samples;
+      else
+        sample += tune_sample(&cherry);
       out[i] = sample + tune_sample(&apple_fall) + tune_sample(&apple_impact)
-          + tune_sample(&effect) + tune_sample(&cherry);
+          + tune_sample(&effect);
     }
 }
 
@@ -153,6 +158,8 @@ void sound_cherry(unsigned count)
     return;
   lock_audio(device);
   begin_tune(&cherry, notes[count - 1]);
+  /* Align the pickup note with the visible bite at low audio latency. */
+  cherry_delay_samples = SAMPLE_RATE * 4 / 1000;
   unlock_audio(device);
 }
 
