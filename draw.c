@@ -767,7 +767,7 @@ extern VOIDFUNC draw_spare_lives FUNCARGVOID
   if(spare > CELLS_ACROSS)
     {
       char label[32];
-      int length = snprintf(label, sizeof(label), "%u spare", spare);
+      int length = snprintf(label, sizeof(label), "%u", spare);
       int x = right - length * (int)font.width;
       icons = x > left ? (unsigned)(x - left) / (CELL_WIDTH + GAP_WIDTH) : 0;
       video_opaque_text(display.back, GCN(GC_TEXT), x,
