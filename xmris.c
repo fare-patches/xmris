@@ -468,7 +468,6 @@ extern FUNCANIMATE(animate_game, next)
   static int den_x = 0;
   static int den_y = 0;
   static unsigned fast_music;
-  static unsigned ending_frames;
   PROTOVOID(*then);
   
   assert(!next);
@@ -667,7 +666,6 @@ extern FUNCANIMATE(animate_game, next)
 			sound_music(MUSIC_OFF);
 			sound_play(monster.list[0].shot ? FX_DEATH : FX_CLEAR);
 			global.state = 4;
-			ending_frames = 0;
 			color_set(BACKGROUND_NORMAL);
 		      }
 		  }
@@ -675,23 +673,7 @@ extern FUNCANIMATE(animate_game, next)
 		  /*{{{  ending*/
 		  {
 		    global.count--;
-		    ++ending_frames;
-		    if(monster.list[0].shot && ending_frames >= 2 * SCORE_SHOW)
-		      {
-			unsigned i;
-
-			/* Frozen monsters can keep an apple from settling. The
-			 * next life reuses the apples but replaces the monsters. */
-			for(i = 0; i < apple.apples; i++)
-			  {
-			    apple.list[i].list = NULL;
-			    apple.list[i].monsters = 0;
-			  }
-			player.ball.state = 0;
-			player.ball.count = 8;
-			global.count = 0;
-		      }
-		    else if(update.score.scores || apple.moving ||
+		    if(update.score.scores || apple.moving ||
 			player.ball.state)
 		      {
 			if(!global.count)
