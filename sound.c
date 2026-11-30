@@ -159,7 +159,7 @@ void sound_cherry(unsigned count)
   lock_audio(device);
   begin_tune(&cherry, notes[count - 1]);
   /* Align the pickup note with the visible bite at low audio latency. */
-  cherry_delay_samples = SAMPLE_RATE * 4 / 1000;
+  cherry_delay_samples = SAMPLE_RATE * 6 / 1000;
   unlock_audio(device);
 }
 
