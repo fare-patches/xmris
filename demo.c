@@ -472,6 +472,9 @@ extern FUNCANIMATE(animate_extra_life, next)
   static char CONST *text[] = {"Congratulations", "You win extra", NULL};
   PROTOVOID(*then);
   
+  int life_slot = global.lives > CELLS_ACROSS ? CELLS_ACROSS - 1 :
+      global.lives ? (int)global.lives - 1 : 0;
+
   then = (PROTOVOID(*))animate_extra_life;
   if(next)
     /*{{{  start*/
@@ -566,21 +569,12 @@ extern FUNCANIMATE(animate_extra_life, next)
     /*{{{  end*/
     {
       unsigned  i;
-      int       x;
-      
       extra.got = 0;
       create_xtra_monster(extra.select);
       for(i = 5; i--;)
     	draw_extra_letter(i);
-      x = PIXELX((int)global.lives - 1, 0);
-      video_copy(sprites[SPRITE_PLAYER + 6].mask,
-    	  display.back, GCN(GC_MASK), 0, 0,
-    	  CELL_WIDTH, CELL_HEIGHT, x, PIXELY(CELLS_DOWN, 0));
-      video_copy(sprites[SPRITE_PLAYER + 6].image,
-    	  display.back, GCN(GC_OR), 0, 0,
-    	  CELL_WIDTH, CELL_HEIGHT, x, PIXELY(CELLS_DOWN, 0));
-      add_background(x, PIXELY(CELLS_DOWN, 0), CELL_WIDTH, CELL_HEIGHT);
       global.lives++;
+      draw_spare_lives();
       assert(rts != (PROTOANIMATE((*)))NULL);
       then = (*rts)((PROTOVOID(*))NULL);
     }
@@ -602,14 +596,14 @@ extern FUNCANIMATE(animate_extra_life, next)
     	player.ball.state = 4;
       else if(player.ball.state == 4)
     	{
-    	  player.ball.pixel.x = PIXELX(global.lives - 1, 0) + CELL_WIDTH / 2;
+          player.ball.pixel.x = PIXELX(life_slot, 0) + CELL_WIDTH / 2;
     	  player.ball.pixel.y = BORDER_TOP + BOARD_HEIGHT + 1 +
     	      CELL_HEIGHT / 2 - (CELL_HEIGHT + GAP_HEIGHT) * 3;
     	}
       else if(!player.ball.state && global.count == 2)
     	{
     	  monster.list[0].face = 10;
-    	  spawn_monster(0, SPRITE_PLAYER + 6, 0, 1, (int)global.lives - 1,
+          spawn_monster(0, SPRITE_PLAYER + 6, 0, 1, life_slot,
     	      CELLS_DOWN, 0, -(CELL_HEIGHT + GAP_HEIGHT) * 3);
     	  global.count--;
     	}

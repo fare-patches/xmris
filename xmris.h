@@ -487,6 +487,7 @@ extern VOIDFUNC blank_board PROTOARG((BOARD CONST *, unsigned));
 extern VOIDFUNC bounding_box PROTOARG((int, int, unsigned, unsigned));
 extern VOIDFUNC create_boards PROTOARG((VOIDARG));
 extern VOIDFUNC create_xtra_monster PROTOARG((unsigned));
+extern VOIDFUNC draw_spare_lives PROTOARG((VOIDARG));
 extern VOIDFUNC draw_extra PROTOARG((VOIDARG));
 extern VOIDFUNC draw_extra_letter PROTOARG((unsigned));
 extern VOIDFUNC new_board PROTOARG((VOIDARG));

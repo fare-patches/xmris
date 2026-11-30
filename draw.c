@@ -754,6 +754,33 @@ FUNCARG((ix),
   return;
 }
 /*}}}*/
+/* The footer counts reserves; the player on the board is already in play. */
+extern VOIDFUNC draw_spare_lives FUNCARGVOID
+{
+  unsigned spare = global.lives ? global.lives - 1 : 0;
+  unsigned icons = spare;
+  int left = PIXELX(0, 0);
+  int right = PIXELX(CELLS_ACROSS - 1, CELL_WIDTH);
+  int y = PIXELY(CELLS_DOWN, 0);
+
+  video_fill(display.back, GCN(GC_CLEAR), left, y, right - left, CELL_HEIGHT);
+  if(spare > CELLS_ACROSS)
+    {
+      char label[32];
+      int length = snprintf(label, sizeof(label), "%u spare", spare);
+      int x = right - length * (int)font.width;
+      icons = x > left ? (unsigned)(x - left) / (CELL_WIDTH + GAP_WIDTH) : 0;
+      video_opaque_text(display.back, GCN(GC_TEXT), x,
+          y + CELL_HEIGHT / 2 + font.center, label, length);
+    }
+  while(icons)
+    {
+      icons--;
+      back_sprite(SPRITE_PLAYER + 6, 0, PIXELX((int)icons, 0), y);
+    }
+  add_background(left, y, right - left, CELL_HEIGHT);
+}
+
 /*{{{  void new_board()*/
 extern VOIDFUNC new_board FUNCARGVOID
 /*
@@ -916,16 +943,7 @@ extern VOIDFUNC new_board FUNCARGVOID
   }
   /*}}}*/
   add_score(0, 0, 0);
-  /*{{{  add lives*/
-  if(global.lives)
-    {
-      unsigned  lives;
-	
-      for(lives = global.lives - 1; lives--;)
-	back_sprite(SPRITE_PLAYER + 6, 0,
-	    PIXELX((int)lives, 0), PIXELY(CELLS_DOWN, 0));
-    }
-  /*}}}*/
+  draw_spare_lives();
   /*{{{  cut the background*/
   {
     unsigned  y, x;

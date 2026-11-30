@@ -276,14 +276,7 @@ static FUNCANIMATE(animate_death, next)
 	  CELL_WIDTH, CELL_HEIGHT);
       monster.monsters = 0;
       global.lives--;
-      if(global.lives)
-	{
-	  video_fill(display.back, GCN(GC_CLEAR),
-	      PIXELX((int)global.lives - 1, 0), PIXELY(CELLS_DOWN, 0),
-	      CELL_WIDTH, CELL_HEIGHT);
-	  add_background(PIXELX((int)global.lives - 1, 0),
-	      PIXELY(CELLS_DOWN, 0), CELL_WIDTH, CELL_HEIGHT);
-	}
+      draw_spare_lives();
       if(extra.escape)
 	{
 	  extra.escape = 0;
