@@ -41,6 +41,7 @@ ARGSEP  CELL      *cptr
  * sets mptr->pause & mptr->stop as required
  * the apples and other monsters are altered
  * if they're pushed about
+ * A falling apple blocks a sideways push, including a chain of apples.
  * called before we've moved the monster
  */
 {
@@ -113,23 +114,17 @@ ARGSEP  CELL      *cptr
       for(;;)
       {
 	APPLE     *aptr;
-	CELL      *cptr;
 	      
 	aptr = apple_search(x, y, (unsigned)width + CELL_WIDTH / 2,
 	    2 * (CELL_HEIGHT - VEL_Y), found);
 	if(!aptr)
 	  break;
-	else if(aptr->push || aptr->pixel.x - width < PIXELX(0, 0))
+	else if(aptr->state == 2 || aptr->push ||
+	    aptr->pixel.x - width < PIXELX(0, 0))
 	  {
 	    stop = 1;
 	    break;
 	  }
-	else if(aptr->state == 2 &&
-	    ((mptr->type != 1 && mptr->type != 4) ||
-	    (aptr->offset.x < (cptr = BOARDCELL(aptr->cell.x, aptr->cell.y +
-		(aptr->offset.y <= 0)))->depths[2] &&
-		  !cptr[-1].visit)))
-	  break;
 	else
 	  {
 	    final = aptr;
@@ -138,7 +133,7 @@ ARGSEP  CELL      *cptr
 	    width = (width + APPLE_VEL_X - 1) / APPLE_VEL_X * APPLE_VEL_X;
 	    aptr->maypush = width;
 	    x = aptr->pixel.x - CELL_WIDTH + 1 - width;
-	    if(aptr->state != 2 && aptr->offset.y > 0 &&
+	    if(aptr->offset.y > 0 &&
 		apple_search(x, aptr->pixel.y - aptr->offset.y + CELL_HEIGHT,
 		  (unsigned)width, (unsigned)aptr->offset.y, found))
 	      {
@@ -146,7 +141,7 @@ ARGSEP  CELL      *cptr
 		break;
 	      }
 	    y = aptr->pixel.y - CELL_HEIGHT + VEL_Y;
-	    if(!width || aptr->state == 2)
+	    if(!width)
 	      break;
 	  }
       }
@@ -239,17 +234,12 @@ ARGSEP  CELL      *cptr
 	    2 * (CELL_HEIGHT - VEL_Y), found);
 	if(!aptr)
 	  break;
-	else if(aptr->push ||
+	else if(aptr->state == 2 || aptr->push ||
 	    aptr->pixel.x + width > PIXELX(CELLS_ACROSS - 1, 0))
 	  {
 	    stop = 1;
 	    break;
 	  }
-	else if(aptr->state == 2 && ((mptr->type != 1 && mptr->type != 4) ||
-	    (aptr->offset.x > (cptr = BOARDCELL(aptr->cell.x, aptr->cell.y +
-		(aptr->offset.y <= 0)))->depths[3] &&
-		  !cptr[1].visit)))
-	  break;
 	else
 	  {
 	    final = aptr;
@@ -258,7 +248,7 @@ ARGSEP  CELL      *cptr
 	    width = (width + APPLE_VEL_X - 1) / APPLE_VEL_X * APPLE_VEL_X;
 	    aptr->maypush = width;
 	    x = aptr->pixel.x + CELL_WIDTH;
-	    if(aptr->state != 2 && aptr->offset.y > 0 &&
+	    if(aptr->offset.y > 0 &&
 		apple_search(x, aptr->pixel.y - aptr->offset.y + CELL_HEIGHT,
 		    (unsigned)width, (unsigned)aptr->offset.y, found))
 	      {
@@ -266,7 +256,7 @@ ARGSEP  CELL      *cptr
 		break;
 	      }
 	    y = aptr->pixel.y - CELL_HEIGHT + VEL_Y;
-	    if(!width || aptr->state == 2)
+	    if(!width)
 	      break;
 	  }
       }
