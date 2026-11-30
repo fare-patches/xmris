@@ -386,12 +386,6 @@ static FUNCANIMATE(animate_pause, next)
       
       paused = wake_requested = 0;
       global.throw = 2;
-      if(quit_requested)
-	{
-	  global.lives = 1;
-	  global.count = 1;
-	  monster.list[0].shot = 1;
-	}
       global.pressed &= ~(1 << KEY_QUIT);
       for(mptr = monster.list, count = monster.monsters; count--; mptr++)
 	mptr->cycle %= MONSTER_CYCLES;
@@ -481,9 +475,17 @@ extern FUNCANIMATE(animate_game, next)
   static int den_x = 0;
   static int den_y = 0;
   static unsigned fast_music;
+  static unsigned ending_frames;
   PROTOVOID(*then);
   
   assert(!next);
+  if(quit_requested)
+    {
+      /* End the run even if the board is still settling after a catch. */
+      quit_requested = 0;
+      global.lives = 0;
+      state = 2;
+    }
   if(state == 1 && global.pause)
     {
       global.pause = 0;
@@ -672,6 +674,7 @@ extern FUNCANIMATE(animate_game, next)
 			sound_music(MUSIC_OFF);
 			sound_play(monster.list[0].shot ? FX_DEATH : FX_CLEAR);
 			global.state = 4;
+			ending_frames = 0;
 			color_set(BACKGROUND_NORMAL);
 		      }
 		  }
@@ -679,7 +682,23 @@ extern FUNCANIMATE(animate_game, next)
 		  /*{{{  ending*/
 		  {
 		    global.count--;
-		    if(update.score.scores || apple.moving ||
+		    ++ending_frames;
+		    if(monster.list[0].shot && ending_frames >= 2 * SCORE_SHOW)
+		      {
+			unsigned i;
+
+			/* Frozen monsters can keep an apple from settling. The
+			 * next life reuses the apples but replaces the monsters. */
+			for(i = 0; i < apple.apples; i++)
+			  {
+			    apple.list[i].list = NULL;
+			    apple.list[i].monsters = 0;
+			  }
+			player.ball.state = 0;
+			player.ball.count = 8;
+			global.count = 0;
+		      }
+		    else if(update.score.scores || apple.moving ||
 			player.ball.state)
 		      {
 			if(!global.count)
