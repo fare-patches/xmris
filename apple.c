@@ -401,8 +401,9 @@ extern VOIDFUNC move_apples FUNCARGVOID
 	      old = aptr->state;
 	      new = 0;
 	      offset = 0;
-	      if(aptr->offset.y < cptr->depths[1])
-		new = 2;
+	      if(aptr->offset.y < cptr->depths[1] &&
+                  (aptr->cell.y < CELLS_DOWN - 1 || aptr->offset.y < 0))
+                new = 2;
 	      else if(aptr->cell.y == CELLS_DOWN - 1)
 		{
 		  new = 3;
@@ -468,7 +469,12 @@ extern VOIDFUNC move_apples FUNCARGVOID
 		    {
 		      aptr->offset.y += APPLE_SINK_Y;
 		      aptr->pixel.y += APPLE_SINK_Y;
-		      if(aptr->offset.y >= CELL_HEIGHT + GAP_HEIGHT)
+		      if(aptr->cell.y == CELLS_DOWN - 1 && aptr->offset.y > 0)
+			{
+			  aptr->pixel.y -= aptr->offset.y;
+			  aptr->offset.y = 0;
+			}
+		      else if(aptr->offset.y >= CELL_HEIGHT + GAP_HEIGHT)
 			{
 			  aptr->pixel.y -= aptr->offset.y -
 			      (CELL_HEIGHT + GAP_HEIGHT);
@@ -494,7 +500,8 @@ extern VOIDFUNC move_apples FUNCARGVOID
 		
 		  aptr->count = APPLE_ACC;
 		  aptr->distance = 0;
-		  if(!cptr[offset].visit || aptr->offset.y > 0)
+		  if(aptr->cell.y < CELLS_DOWN - 1 &&
+		      (!cptr[offset].visit || aptr->offset.y > 0))
 		    {
 		      aptr->cell.y += 1;
 		      aptr->offset.y -= CELL_HEIGHT + GAP_HEIGHT;
@@ -631,20 +638,25 @@ extern VOIDFUNC move_apples FUNCARGVOID
 	      else
 		{
 		  CELL      *nptr;
-	    
+                  int bottom, floor_y;
+
 		  aptr->offset.y += aptr->count;
 		  aptr->pixel.y += aptr->count;
 		  aptr->distance += aptr->count;
 		  aptr->count += APPLE_ACC;
 		  if(aptr->count > APPLE_VEL_Y)
 		    aptr->count = APPLE_VEL_Y;
-		  nptr = drop_apple(aptr, cptr);
+		  /* The bottom of the garden is a floor even in an undug
+		   * cell. Tunnel geometry can only open a row above it. */
+		  bottom = aptr->cell.y == CELLS_DOWN - 1;
+		  floor_y = bottom ? 0 : cptr[0].depths[1];
+		  nptr = bottom ? NULL : drop_apple(aptr, cptr);
 		  if(nptr)
 		    panic_monsters(aptr->cell.x, aptr->cell.y, nptr);
-		  else if(aptr->offset.y <= cptr[0].depths[1])
+		  else if(aptr->offset.y <= floor_y)
 		    /*{{{  not broken*/
 		    {
-		      if(aptr->offset.y > 0 && cptr[CELL_STRIDE].visit)
+		      if(!bottom && aptr->offset.y > 0 && cptr[CELL_STRIDE].visit)
 			{
 			  aptr->cell.y += 1;
 			  aptr->offset.y -= CELL_HEIGHT + GAP_HEIGHT;
@@ -654,8 +666,8 @@ extern VOIDFUNC move_apples FUNCARGVOID
 		  else
 		    /*{{{  stop falling*/
 		    {
-		      aptr->pixel.y += cptr[0].depths[1] - aptr->offset.y;
-		      aptr->offset.y = cptr[0].depths[1];
+		      aptr->pixel.y += floor_y - aptr->offset.y;
+		      aptr->offset.y = floor_y;
 		      assert(aptr->offset.y < CELL_HEIGHT + GAP_HEIGHT);
 		      if(aptr->distance > APPLE_FALL_SPLIT ||
 			  aptr->cell.y == CELLS_DOWN - 1)
