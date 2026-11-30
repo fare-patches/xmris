@@ -29,6 +29,31 @@ ARGSEP  unsigned  found   /* already found ones */
   return NULL;
 }
 /*}}}*/
+/* A falling apple can be nudged one player step, within the tunnel. */
+static int can_nudge_apple
+FUNCARG((aptr, delta),
+	APPLE *aptr
+ARGSEP  int delta
+)
+{
+  int side = delta < 0 ? -1 : 1;
+  int offset = aptr->offset.x;
+  CELL *cell = BOARDCELL(aptr->cell.x, aptr->cell.y);
+  CELL *edge = cell;
+
+  if(delta < -VEL_X || delta > VEL_X)
+    return 0;
+  if(!delta)
+    return 1;
+  if(aptr->offset.y <= 0 && aptr->cell.y < CELLS_DOWN - 1)
+    edge += CELL_STRIDE;
+  if(!edge[side].visit &&
+      (side < 0 ? offset < edge->depths[2] : offset > edge->depths[3]))
+    return 0;
+  /* move_apples changes columns when the offset exceeds half a cell. */
+  return side * (offset + delta) <= CELL_WIDTH / 2 || cell[side].visit;
+}
+
 /*{{{  int apple_stop(mptr, cptr)*/
 extern int apple_stop
 FUNCARG((mptr, cptr),
@@ -41,7 +66,6 @@ ARGSEP  CELL      *cptr
  * sets mptr->pause & mptr->stop as required
  * the apples and other monsters are altered
  * if they're pushed about
- * A falling apple blocks a sideways push, including a chain of apples.
  * called before we've moved the monster
  */
 {
@@ -119,21 +143,27 @@ ARGSEP  CELL      *cptr
 	    2 * (CELL_HEIGHT - VEL_Y), found);
 	if(!aptr)
 	  break;
-	else if(aptr->state == 2 || aptr->push ||
-	    aptr->pixel.x - width < PIXELX(0, 0))
+	else if(aptr->push || aptr->pixel.x - width < PIXELX(0, 0))
 	  {
 	    stop = 1;
 	    break;
 	  }
+	else if(aptr->state == 2 && mptr->type != 1 && mptr->type != 4)
+	  break;
 	else
 	  {
 	    final = aptr;
 	    found |= 1 << (aptr - apple.list);
 	    width = aptr->pixel.x - x + 1;
 	    width = (width + APPLE_VEL_X - 1) / APPLE_VEL_X * APPLE_VEL_X;
+	    if(aptr->state == 2 && !can_nudge_apple(aptr, -width))
+	      {
+		stop = 1;
+		break;
+	      }
 	    aptr->maypush = width;
 	    x = aptr->pixel.x - CELL_WIDTH + 1 - width;
-	    if(aptr->offset.y > 0 &&
+	    if(aptr->state != 2 && aptr->offset.y > 0 &&
 		apple_search(x, aptr->pixel.y - aptr->offset.y + CELL_HEIGHT,
 		  (unsigned)width, (unsigned)aptr->offset.y, found))
 	      {
@@ -141,7 +171,7 @@ ARGSEP  CELL      *cptr
 		break;
 	      }
 	    y = aptr->pixel.y - CELL_HEIGHT + VEL_Y;
-	    if(!width)
+	    if(!width || aptr->state == 2)
 	      break;
 	  }
       }
@@ -234,21 +264,28 @@ ARGSEP  CELL      *cptr
 	    2 * (CELL_HEIGHT - VEL_Y), found);
 	if(!aptr)
 	  break;
-	else if(aptr->state == 2 || aptr->push ||
+	else if(aptr->push ||
 	    aptr->pixel.x + width > PIXELX(CELLS_ACROSS - 1, 0))
 	  {
 	    stop = 1;
 	    break;
 	  }
+	else if(aptr->state == 2 && mptr->type != 1 && mptr->type != 4)
+	  break;
 	else
 	  {
 	    final = aptr;
 	    found |= 1 << (aptr - apple.list);
 	    width -= aptr->pixel.x - x;
 	    width = (width + APPLE_VEL_X - 1) / APPLE_VEL_X * APPLE_VEL_X;
+	    if(aptr->state == 2 && !can_nudge_apple(aptr, width))
+	      {
+		stop = 1;
+		break;
+	      }
 	    aptr->maypush = width;
 	    x = aptr->pixel.x + CELL_WIDTH;
-	    if(aptr->offset.y > 0 &&
+	    if(aptr->state != 2 && aptr->offset.y > 0 &&
 		apple_search(x, aptr->pixel.y - aptr->offset.y + CELL_HEIGHT,
 		    (unsigned)width, (unsigned)aptr->offset.y, found))
 	      {
@@ -256,7 +293,7 @@ ARGSEP  CELL      *cptr
 		break;
 	      }
 	    y = aptr->pixel.y - CELL_HEIGHT + VEL_Y;
-	    if(!width)
+	    if(!width || aptr->state == 2)
 	      break;
 	  }
       }

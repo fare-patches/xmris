@@ -321,6 +321,11 @@ In the arcade, the ball starts nine pixels ahead of the player, so a throw
 can clear a thin wall. xmris supports the same trick, but checks how far the
 hedge has been dug and can refuse a shot the arcade would launch.
 
+In arcade Mr. Do!, you can push an apple off a ledge only before it starts
+falling. In xmris you can also nudge it sideways while it falls, up to one
+player step per push. A nudge can carry it into a dug neighboring cell. A
+falling apple that reaches the bottom of the garden lands there and splits.
+
 I also restored some behavior from the arcade game: there is a .4 second
 grace period after eating a cherry to continue a streak, and the last
 cherry in the streak is 500 points total, not 550 (with 500 plus regular 50).
