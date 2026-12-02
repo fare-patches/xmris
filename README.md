@@ -1,4 +1,4 @@
-# Mr Is 4.1.2 in 2026
+# Mr Is 4.1.3 in 2026
 
 Mr Is (`xmris`, 1992-1995) by Nathan Sidwell is a remarkably faithful Unix clone of
 Mr. Do!, a 1982 game for 8-bit consoles by Kazutoshi Ueda:
